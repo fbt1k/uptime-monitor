@@ -1,0 +1,10 @@
+package io.github.fbt1k.monitor.web.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public record AppRequest(
+        @NotBlank @Size(max = 100) String name,
+        @NotBlank @Size(max = 500) @Pattern(regexp = "^https?://.+", message = "must be an http(s) URL") String healthUrl) {
+}
