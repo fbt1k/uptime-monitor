@@ -1,5 +1,5 @@
 package io.github.fbt1k.monitor.service;
 
-public class HealtProbe {
+public class HealthPollerService {
     
 }
