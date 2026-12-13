@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: uptime-monitor
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/monitor}
+    username: ${DB_USER:monitor}
+    password: ${DB_PASSWORD:monitor}
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  sql:
+    init:
+      mode: always
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+monitor:
+  # Spring cron: second minute hour day month weekday (default: every minute)
+  cron: "0 * * * * *"
+  http-timeout-seconds: 5
+  admin-password: ${MONITOR_ADMIN_PASSWORD:admin123}
+  user-password: ${MONITOR_USER_PASSWORD:user123}
