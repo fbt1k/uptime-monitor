@@ -1,0 +1,7 @@
+# crontab -e (пользователь, имеющий доступ к БД; пароль берётся из ~/.pgpass)
+# резервная копия каждый день в 02:30, журнал в файл
+30 2 * * *  DB_NAME=monitor BACKUP_DIR=$HOME/backups/monitor $HOME/uptime-monitor/db/bin/backup.sh >> $HOME/backups/monitor/backup.log 2>&1
+# тест восстановления по воскресеньям в 03:30
+30 3 * * 0  DB_NAME=monitor BACKUP_DIR=$HOME/backups/monitor $HOME/uptime-monitor/db/bin/restore_test.sh >> $HOME/backups/monitor/restore.log 2>&1
+# проверка результата в 08:00 (при ненулевом коде cron отправит письмо, если настроена почта)
+0 8 * * *   DB_NAME=monitor $HOME/uptime-monitor/db/bin/check_backup.sh || echo "backup check failed" | logger -t monitor-backup
