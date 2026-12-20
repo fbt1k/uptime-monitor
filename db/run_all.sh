@@ -19,6 +19,7 @@ pgsu psql -X -q -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE roln
           -c "CREATE DATABASE $DB OWNER monitor"
 pgsu psql -X -q -v ON_ERROR_STOP=1 -d "$DB" < admin/00_roles.sql
 pgsu psql -X -q -v ON_ERROR_STOP=1 -d "$DB" < admin/01_base_user.sql
+pgsu psql -X -q -v ON_ERROR_STOP=1 -d "$DB" < admin/02_base_admin.sql
 
 echo "[2/6] миграции"
 for f in "$MIG"/V*.sql; do echo "  $(basename "$f")"; psql -X -q -d "$DB" -v ON_ERROR_STOP=1 -f "$f" || exit 1; done
@@ -41,6 +42,8 @@ PGUSER=base_user PGPASSWORD=base_demo_change_me psql -X -d "$DB" -c "SELECT id, 
 echo "-- прямой доступ к таблице и запись запрещены"
 PGUSER=base_user PGPASSWORD=base_demo_change_me psql -X -d "$DB" -c "SELECT * FROM apps LIMIT 1" -c "DELETE FROM downtime_periods"
 } > results/base_user_check.txt 2>&1
+
+PGUSER=base_admin PGPASSWORD=base_admin_change_me psql -X -d "$DB" -f tests/test_01_base_admin.sql > results/test_01_base_admin.txt 2>&1
 
 echo "[6/6] резервное копирование (глава 9)"
 BK=$(mktemp -d); RO=$(mktemp -d); chmod 777 "$BK"; chmod 555 "$RO"
