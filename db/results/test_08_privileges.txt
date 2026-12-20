@@ -1,0 +1,98 @@
+Null display is "-".
+=== 8.1 Матрица прав (S - SELECT, I - INSERT, U - UPDATE, D - DELETE) ===
+      object      |     kind      | admin | app  | reader | backup 
+------------------+---------------+-------+------+--------+--------
+ app_roles        | таблица       | S     | S    | -      | S
+ apps             | таблица       | SIUD  | SIUD | -      | S
+ audit_log        | таблица       | S     | -    | -      | S
+ backup_log       | таблица       | S     | -    | -      | SIU
+ downtime_periods | таблица       | S     | SIUD | -      | S
+ health_checks    | таблица       | S     | SID  | -      | S
+ users            | таблица       | S     | SIU  | -      | S
+ v_app_status     | представление | S     | -    | S      | S
+ v_checks_invoker | представление | S     | -    | S      | S
+ v_downtimes      | представление | S     | -    | S      | S
+(10 rows)
+
+
+=== 8.2 Роль monitor_reader: читает только через представления и функции ===
+SET
+-- прямое чтение таблицы apps (ожидается отказ)
+ERROR:  permission denied for table apps
+-- чтение через представление v_app_status (владелец даёт доступ)
+ id |     name     | last_status | open_incidents 
+----+--------------+-------------+----------------
+  1 | shop-api     | UP          |              0
+  2 | billing      | UP          |              0
+  3 | auth-service | UP          |              0
+(3 rows)
+
+-- представление с security_invoker (права вызывающего, ожидается отказ)
+ERROR:  permission denied for table health_checks
+-- функция SECURITY DEFINER
+   app_name   | uptime_percent 
+--------------+----------------
+ shop-api     |         99.683
+ billing      |         99.683
+ auth-service |         99.683
+(3 rows)
+
+-- запись (ожидается отказ)
+ERROR:  permission denied for table apps
+RESET
+
+=== 8.3 Роль monitor_app (служебная учётная запись сервиса) ===
+-- UPDATE истории проверок (ожидается отказ на уровне прав)
+BEGIN
+SET
+ERROR:  permission denied for table health_checks
+ROLLBACK
+-- чтение журнала аудита (ожидается отказ)
+BEGIN
+SET
+ERROR:  permission denied for table audit_log
+ROLLBACK
+-- изменение apps разрешено, аудит записывается триггером SECURITY DEFINER
+BEGIN
+SET
+UPDATE 1
+RESET
+ operation | changed_by  |   description    
+-----------+-------------+------------------
+ UPDATE    | monitor_app | изменено службой
+(1 row)
+
+ROLLBACK
+=== 8.4 Роль monitor_admin ===
+SET
+-- очистка через процедуру (SECURITY DEFINER), прямого DELETE у роли нет
+BEGIN
+ p_deleted 
+-----------
+     21603
+(1 row)
+
+ROLLBACK
+-- прямое удаление проверок (ожидается отказ)
+ERROR:  permission denied for table health_checks
+-- изменение журнала аудита (ожидается отказ)
+ERROR:  permission denied for table audit_log
+RESET
+
+=== 8.5 Роль monitor_backup ===
+SET
+ apps_visible 
+--------------
+            3
+(1 row)
+
+ id | status 
+----+--------
+  1 | OK
+(1 row)
+
+INSERT 0 1
+-- изменение данных мониторинга (ожидается отказ)
+ERROR:  permission denied for table apps
+RESET
+DELETE 1

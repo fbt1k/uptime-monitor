@@ -1,0 +1,23 @@
+== 1. БД в состоянии учебной практики (V1) с тестовыми данными
+NOTICE:  database "monitor_migtest" does not exist, skipping
+NOTICE:  database "monitor_v1_sample" does not exist, skipping
+== 2. Копия базы (CREATE DATABASE ... TEMPLATE)
+== 3. Применение миграций V2-V6 к копии
+   V2__alter_tables.sql: OK
+   V3__new_tables.sql: OK
+   V4__functions_triggers.sql: OK
+   V5__grants_views.sql: OK
+   V6__pgcrypto_secrets.sql: OK
+== 4. Сравнение данных до и после
+table                  before      after  status
+apps                        2          2  OK
+health_checks           10000      10000  OK
+downtime_periods            2          2  OK
+users                       2          2  OK
+== 5. Проверка новых объектов в копии
+таблиц: 7
+ограничений CHECK: 10
+триггеров: 5
+функции uptime_percent (legacy-1, 30 сут): 100
+== 6. Очистка
+MIGRATION CHECK: PASSED

@@ -1,0 +1,45 @@
+### 1. Резервное копирование
+2026-12-20 10:44:48 backup start: monitor_demo_20261220_104448.dump (log id 2)
+2026-12-20 10:44:48 backup OK: 2470433 bytes, 0 s
+
+### 2. Журнал backup_log
+ id | status |             file_name             | size_bytes | duration_seconds 
+----+--------+-----------------------------------+------------+------------------
+  2 | OK     | monitor_demo_20261220_104448.dump |    2470433 |                0
+(1 row)
+
+### 3. Тест восстановления
+restore from: /tmp/tmp.XBLYzYK9V3/monitor_demo_20261220_104448.dump
+NOTICE:  database "monitor_demo_restore_test" does not exist, skipping
+table                    original     restored  status
+apps                            3            3  OK
+health_checks              432000       432000  OK
+downtime_periods              120          120  OK
+users                           2            2  OK
+app_roles                       2            2  OK
+audit_log                       0            0  OK
+backup_log                      1            1  OK
+functions restored: 3/3
+triggers restored:  5/5
+RESTORE TEST: PASSED
+
+### 4. Мониторинг (успешная копия)
+last attempt: OK|monitor_demo_20261220_104448.dump|2026-12-20 10:44:48; hours since last successful backup: 0
+backup monitoring: OK
+exit code: 0
+
+### 5. Имитация сбоя: каталог без прав записи
+2026-12-20 10:44:50 backup start: monitor_demo_20261220_104450.dump (log id 3)
+2026-12-20 10:44:50 backup FAILED: pg_dump: error: could not open output file "/tmp/tmp.XbpdVTgkgJ/monitor_demo_20261220_104450.dump": Permission denied 
+exit code: 1
+
+ id | status |             file_name             |                                          message                                           
+----+--------+-----------------------------------+--------------------------------------------------------------------------------------------
+  2 | OK     | monitor_demo_20261220_104448.dump | 
+  3 | FAILED | monitor_demo_20261220_104450.dump | pg_dump: error: could not open output file "/tmp/tmp.XbpdVTgkgJ/monitor_demo_20261220_1044
+(2 rows)
+
+### 6. Мониторинг после сбоя
+last attempt: FAILED|monitor_demo_20261220_104450.dump|2026-12-20 10:44:50; hours since last successful backup: 0
+ALERT: backup problem (last attempt failed or no OK backup in 26h)
+exit code: 1

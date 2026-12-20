@@ -1,0 +1,25 @@
+-- подключение под base_user: представления доступны
+ id |     name     | last_status | open_incidents 
+----+--------------+-------------+----------------
+  1 | shop-api     | UP          |              0
+  2 | billing      | UP          |              0
+  3 | auth-service | UP          |              0
+(3 rows)
+
+   app_name   |    day     |    reason    
+--------------+------------+--------------
+ auth-service | 2026-12-17 | SERVICE_DOWN
+ billing      | 2026-12-17 | SERVICE_DOWN
+ shop-api     | 2026-12-17 | SERVICE_DOWN
+(3 rows)
+
+ app_id |   app_name   | uptime_percent | incidents 
+--------+--------------+----------------+-----------
+      1 | shop-api     |         99.602 |        12
+      2 | billing      |         99.602 |        12
+      3 | auth-service |         99.602 |        12
+(3 rows)
+
+-- прямой доступ к таблице и запись запрещены
+ERROR:  permission denied for table apps
+ERROR:  permission denied for table downtime_periods

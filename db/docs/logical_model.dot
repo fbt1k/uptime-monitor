@@ -1,0 +1,17 @@
+digraph L { rankdir=LR; bgcolor="white"; nodesep=0.5; ranksep=0.9;
+ node [fontname="Liberation Serif", fontsize=13]; edge [fontname="Liberation Serif", fontsize=12, color="#444444"];
+ node [shape=plain];
+ apps [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>ПРИЛОЖЕНИЕ</B></TD></TR><TR><TD ALIGN="LEFT"><U>Идентификатор</U></TD></TR><TR><TD ALIGN="LEFT">Имя</TD></TR><TR><TD ALIGN="LEFT">Адрес проверки состояния</TD></TR><TR><TD ALIGN="LEFT">Признак включения</TD></TR><TR><TD ALIGN="LEFT">Дата добавления</TD></TR><TR><TD ALIGN="LEFT">Описание</TD></TR><TR><TD ALIGN="LEFT">Интервал проверки</TD></TR><TR><TD ALIGN="LEFT">Последний статус</TD></TR><TR><TD ALIGN="LEFT">Время последней проверки</TD></TR><TR><TD ALIGN="LEFT">Зашифрованные учётные данные</TD></TR></TABLE>>];
+ chk [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>ПРОВЕРКА</B></TD></TR><TR><TD ALIGN="LEFT"><U>Идентификатор</U></TD></TR><TR><TD ALIGN="LEFT">Время проверки</TD></TR><TR><TD ALIGN="LEFT">Статус</TD></TR><TR><TD ALIGN="LEFT">Код ответа HTTP</TD></TR><TR><TD ALIGN="LEFT">Время ответа</TD></TR><TR><TD ALIGN="LEFT">Причина сбоя</TD></TR><TR><TD ALIGN="LEFT">Сообщение об ошибке</TD></TR></TABLE>>];
+ per [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>ПЕРИОД НЕДОСТУПНОСТИ</B></TD></TR><TR><TD ALIGN="LEFT"><U>Идентификатор</U></TD></TR><TR><TD ALIGN="LEFT">Начало</TD></TR><TR><TD ALIGN="LEFT">Окончание</TD></TR><TR><TD ALIGN="LEFT">Причина</TD></TR></TABLE>>];
+ usr [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>ПОЛЬЗОВАТЕЛЬ API</B></TD></TR><TR><TD ALIGN="LEFT"><U>Идентификатор</U></TD></TR><TR><TD ALIGN="LEFT">Логин</TD></TR><TR><TD ALIGN="LEFT">Хэш пароля</TD></TR><TR><TD ALIGN="LEFT">Признак активности</TD></TR><TR><TD ALIGN="LEFT">Дата создания</TD></TR></TABLE>>];
+ rol [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>РОЛЬ</B></TD></TR><TR><TD ALIGN="LEFT"><U>Название</U></TD></TR><TR><TD ALIGN="LEFT">Описание</TD></TR></TABLE>>];
+ aud [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E6E6E6"><TR><TD BGCOLOR="#D9D9D9"><B>ЗАПИСЬ ЖУРНАЛА АУДИТА</B></TD></TR><TR><TD ALIGN="LEFT">Таблица, операция</TD></TR><TR><TD ALIGN="LEFT">Старые и новые данные</TD></TR><TR><TD ALIGN="LEFT">Кто и когда изменил</TD></TR></TABLE>>];
+ bak [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E6E6E6"><TR><TD BGCOLOR="#D9D9D9"><B>РЕЗЕРВНАЯ КОПИЯ</B></TD></TR><TR><TD ALIGN="LEFT">Начало и окончание</TD></TR><TR><TD ALIGN="LEFT">Статус, файл, размер</TD></TR><TR><TD ALIGN="LEFT">Длительность, сообщение</TD></TR></TABLE>>];
+ node [shape=diamond, style=filled, fillcolor="#FFFFFF", fontsize=12];
+ r1 [label="проверяется"]; r2 [label="имеет сбои"]; r3 [label="назначена"];
+ apps -> r1 [label="1", arrowhead=none]; r1 -> chk [label="N", arrowhead=none];
+ apps -> r2 [label="1", arrowhead=none]; r2 -> per [label="N", arrowhead=none];
+ rol -> r3 [label="1", arrowhead=none]; r3 -> usr [label="N", arrowhead=none];
+ {rank=same; apps; rol}
+}

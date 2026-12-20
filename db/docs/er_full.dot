@@ -1,0 +1,67 @@
+digraph ER { rankdir=LR; bgcolor="white"; nodesep=0.45; ranksep=1.0; node [shape=plain, fontname="Liberation Serif", fontsize=13]; edge [fontname="Liberation Serif", fontsize=12, color="#444444", dir=both, arrowtail=tee, arrowhead=crow];
+app_roles [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>app_roles</B></TD></TR>
+<TR><TD ALIGN="LEFT"><U>name</U> VARCHAR(16) PK</TD></TR>
+<TR><TD ALIGN="LEFT">description VARCHAR(100)</TD></TR>
+</TABLE>>];
+users [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>users</B></TD></TR>
+<TR><TD ALIGN="LEFT"><U>id</U> BIGSERIAL PK</TD></TR>
+<TR><TD ALIGN="LEFT">username VARCHAR(64) UQ</TD></TR>
+<TR><TD ALIGN="LEFT">password_hash VARCHAR(100)</TD></TR>
+<TR><TD ALIGN="LEFT">role VARCHAR(16) FK</TD></TR>
+<TR><TD ALIGN="LEFT">enabled BOOLEAN</TD></TR>
+<TR><TD ALIGN="LEFT">created_at TIMESTAMPTZ</TD></TR>
+</TABLE>>];
+apps [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>apps</B></TD></TR>
+<TR><TD ALIGN="LEFT"><U>id</U> BIGSERIAL PK</TD></TR>
+<TR><TD ALIGN="LEFT">name VARCHAR(100) UQ</TD></TR>
+<TR><TD ALIGN="LEFT">health_url VARCHAR(500)</TD></TR>
+<TR><TD ALIGN="LEFT">enabled BOOLEAN</TD></TR>
+<TR><TD ALIGN="LEFT">created_at TIMESTAMPTZ</TD></TR>
+<TR><TD ALIGN="LEFT">description VARCHAR(255)</TD></TR>
+<TR><TD ALIGN="LEFT">check_interval_seconds INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT">last_status VARCHAR(16)</TD></TR>
+<TR><TD ALIGN="LEFT">last_checked_at TIMESTAMPTZ</TD></TR>
+<TR><TD ALIGN="LEFT">auth_secret_enc BYTEA</TD></TR>
+</TABLE>>];
+health_checks [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>health_checks</B></TD></TR>
+<TR><TD ALIGN="LEFT"><U>id</U> BIGSERIAL PK</TD></TR>
+<TR><TD ALIGN="LEFT">app_id BIGINT FK</TD></TR>
+<TR><TD ALIGN="LEFT">checked_at TIMESTAMPTZ</TD></TR>
+<TR><TD ALIGN="LEFT">status VARCHAR(16)</TD></TR>
+<TR><TD ALIGN="LEFT">http_code INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT">response_time_ms BIGINT</TD></TR>
+<TR><TD ALIGN="LEFT">failure_reason VARCHAR(32)</TD></TR>
+<TR><TD ALIGN="LEFT">error_message VARCHAR(1000)</TD></TR>
+</TABLE>>];
+downtime_periods [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#D9D9D9"><B>downtime_periods</B></TD></TR>
+<TR><TD ALIGN="LEFT"><U>id</U> BIGSERIAL PK</TD></TR>
+<TR><TD ALIGN="LEFT">app_id BIGINT FK</TD></TR>
+<TR><TD ALIGN="LEFT">started_at TIMESTAMPTZ</TD></TR>
+<TR><TD ALIGN="LEFT">ended_at TIMESTAMPTZ</TD></TR>
+<TR><TD ALIGN="LEFT">reason VARCHAR(32)</TD></TR>
+</TABLE>>];
+audit_log [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#E6E6E6"><B>audit_log</B></TD></TR>
+<TR><TD ALIGN="LEFT"><U>id</U> BIGSERIAL PK</TD></TR>
+<TR><TD ALIGN="LEFT">table_name VARCHAR(64)</TD></TR>
+<TR><TD ALIGN="LEFT">operation VARCHAR(6)</TD></TR>
+<TR><TD ALIGN="LEFT">row_id BIGINT</TD></TR>
+<TR><TD ALIGN="LEFT">old_data JSONB</TD></TR>
+<TR><TD ALIGN="LEFT">new_data JSONB</TD></TR>
+<TR><TD ALIGN="LEFT">changed_by VARCHAR(64)</TD></TR>
+<TR><TD ALIGN="LEFT">changed_at TIMESTAMPTZ</TD></TR>
+</TABLE>>];
+backup_log [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F2F2F2"><TR><TD BGCOLOR="#E6E6E6"><B>backup_log</B></TD></TR>
+<TR><TD ALIGN="LEFT"><U>id</U> BIGSERIAL PK</TD></TR>
+<TR><TD ALIGN="LEFT">started_at TIMESTAMPTZ</TD></TR>
+<TR><TD ALIGN="LEFT">finished_at TIMESTAMPTZ</TD></TR>
+<TR><TD ALIGN="LEFT">status VARCHAR(10)</TD></TR>
+<TR><TD ALIGN="LEFT">file_name VARCHAR(255)</TD></TR>
+<TR><TD ALIGN="LEFT">size_bytes BIGINT</TD></TR>
+<TR><TD ALIGN="LEFT">duration_seconds INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT">message VARCHAR(500)</TD></TR>
+</TABLE>>];
+app_roles -> users [label="1 : N"];
+apps -> health_checks [label="1 : N"];
+apps -> downtime_periods [label="1 : N"];
+{rank=same; apps; app_roles}
+}

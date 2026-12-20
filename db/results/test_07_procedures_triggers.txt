@@ -1,0 +1,100 @@
+Null display is "(null)".
+=== 7.1 Функции и процедура ===
+-- uptime_percent: доступность shop-api за 30 суток
+   name   | uptime_30d 
+----------+------------
+ shop-api |     99.602
+(1 row)
+
+-- проверка: тот же расчёт обычным запросом (должен совпасть)
+ uptime_30d_manual 
+-------------------
+            99.602
+(1 row)
+
+-- availability_report: сводный отчёт по всем приложениям
+ app_id |   app_name   | uptime_percent | incidents 
+--------+--------------+----------------+-----------
+      1 | shop-api     |         99.602 |        12
+      2 | billing      |         99.602 |        12
+      3 | auth-service |         99.602 |        12
+(3 rows)
+
+-- обработка ошибок: from не меньше to
+psql:tests/test_07_procedures_triggers.sql:19: ERROR:  from must be earlier than to
+-- обработка ошибок: приложение не найдено
+psql:tests/test_07_procedures_triggers.sql:21: ERROR:  app 999999 not found
+
+-- процедура purge_old_checks: удаление проверок старше 90 суток (в транзакции с откатом)
+BEGIN
+ checks_before 
+---------------
+        432000
+(1 row)
+
+ p_deleted 
+-----------
+     43203
+(1 row)
+
+ checks_after 
+--------------
+       388797
+(1 row)
+
+ operation |                 new_data                 
+-----------+------------------------------------------
+ PURGE     | {"deleted": 43203, "retention_days": 90}
+(1 row)
+
+ROLLBACK
+-- процедура: недопустимый параметр
+psql:tests/test_07_procedures_triggers.sql:32: WARNING:  purge_old_checks failed: retention_days must be >= 1
+psql:tests/test_07_procedures_triggers.sql:32: ERROR:  retention_days must be >= 1
+
+=== 7.2 Триггеры ===
+-- Триггер аудита apps: INSERT, UPDATE бизнес-поля, UPDATE денормализованного поля, DELETE
+BEGIN
+INSERT 0 1
+UPDATE 1
+UPDATE 1
+DELETE 1
+ operation | row_id | old_description | new_description | changed_by 
+-----------+--------+-----------------+-----------------+------------
+ INSERT    |      7 | (null)          | (null)          | monitor
+ UPDATE    |      7 | (null)          | изменено        | monitor
+ DELETE    |      7 | изменено        | (null)          | monitor
+(3 rows)
+
+ROLLBACK
+-- Триггер денормализации: вставка проверки обновляет apps.last_status
+BEGIN
+  name   | last_status 
+---------+-------------
+ billing | UP
+(1 row)
+
+INSERT 0 1
+  name   | last_status | last_checked 
+---------+-------------+--------------
+ billing | UNREACHABLE | 10:44:48
+(1 row)
+
+ROLLBACK
+-- Триггер неизменяемости: UPDATE истории проверок запрещён (ожидается ошибка)
+psql:tests/test_07_procedures_triggers.sql:54: ERROR:  health_checks is append-only: UPDATE is forbidden
+-- DELETE истории разрешён (нужен для очистки)
+BEGIN
+DELETE 1
+ROLLBACK
+
+-- Список триггеров
+  table_name   |    trigger_name     | event  | timing 
+---------------+---------------------+--------+--------
+ apps          | trg_apps_audit_del  | DELETE | AFTER
+ apps          | trg_apps_audit_ins  | INSERT | AFTER
+ apps          | trg_apps_audit_upd  | UPDATE | AFTER
+ health_checks | trg_hc_after_insert | INSERT | AFTER
+ health_checks | trg_hc_no_update    | UPDATE | BEFORE
+(5 rows)
+
