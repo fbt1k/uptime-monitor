@@ -1,0 +1,132 @@
+Null display is "(null)".
+=== 4.1 DML ===
+BEGIN
+-- INSERT ... RETURNING
+ id |   name   | enabled 
+----+----------+---------
+  5 | demo-app | t
+(1 row)
+
+INSERT 0 1
+-- UPDATE с подзапросом: отключить приложения без проверок за последние 7 суток
+   name   | enabled 
+----------+---------
+ demo-app | f
+(1 row)
+
+UPDATE 1
+-- UPDATE ... FROM (соединение): уточнить причину самых коротких инцидентов приложения shop-api
+UPDATE 2
+-- DELETE ... USING: удалить закрытые периоды billing старше 90 суток
+DELETE 3
+-- MERGE (PostgreSQL 15+): обновить существующее и добавить новое приложение
+MERGE 2
+     name     |         description          
+--------------+------------------------------
+ shop-api     | Интернет-магазин (обновлено)
+ billing      | Биллинг
+ auth-service | Сервис авторизации
+ demo-app     | Демонстрационное приложение
+ new-app      | Новое приложение
+(5 rows)
+
+ROLLBACK
+
+=== 4.2 Транзакции: атомарность ===
+ checks_before 
+---------------
+        432000
+(1 row)
+
+BEGIN
+INSERT 0 3
+ checks_inside_tx 
+------------------
+           432003
+(1 row)
+
+ROLLBACK
+ checks_after_rollback 
+-----------------------
+                432000
+(1 row)
+
+
+=== 4.3 Оптимизация: EXPLAIN ANALYZE ===
+-- Запрос: число неуспешных проверок приложения shop-api за 7 суток
+-- Вариант 1: индекс idx_health_checks_app_time удалён (внутри транзакции с откатом)
+BEGIN
+DROP INDEX
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual rows=1 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on apps (actual rows=1 loops=1)
+           Filter: ((name)::text = 'shop-api'::text)
+           Rows Removed by Filter: 2
+   ->  Gather (actual rows=3 loops=1)
+         Workers Planned: 2
+         Params Evaluated: $0
+         Workers Launched: 2
+         ->  Partial Aggregate (actual rows=1 loops=3)
+               ->  Parallel Seq Scan on health_checks (actual rows=3360 loops=3)
+                     Filter: ((app_id = $0) AND (checked_at >= (now() - '7 days'::interval)))
+                     Rows Removed by Filter: 140640
+ Planning Time: 0.126 ms
+ Execution Time: 32.988 ms
+(15 rows)
+
+ROLLBACK
+-- Вариант 2: составной индекс (app_id, checked_at) на месте
+                                         QUERY PLAN                                         
+--------------------------------------------------------------------------------------------
+ Aggregate (actual rows=1 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on apps (actual rows=1 loops=1)
+           Filter: ((name)::text = 'shop-api'::text)
+           Rows Removed by Filter: 2
+   ->  Bitmap Heap Scan on health_checks (actual rows=10079 loops=1)
+         Recheck Cond: ((app_id = $0) AND (checked_at >= (now() - '7 days'::interval)))
+         Heap Blocks: exact=253
+         ->  Bitmap Index Scan on idx_health_checks_app_time (actual rows=10080 loops=1)
+               Index Cond: ((app_id = $0) AND (checked_at >= (now() - '7 days'::interval)))
+ Planning Time: 0.186 ms
+ Execution Time: 1.293 ms
+(12 rows)
+
+
+-- Запрос: последние 10 неуспешных проверок приложения
+-- Вариант 1: без частичного индекса
+                                              QUERY PLAN                                              
+------------------------------------------------------------------------------------------------------
+ Limit (actual rows=10 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on apps (actual rows=1 loops=1)
+           Filter: ((name)::text = 'shop-api'::text)
+           Rows Removed by Filter: 2
+   ->  Index Scan Backward using idx_health_checks_app_time on health_checks (actual rows=10 loops=1)
+         Index Cond: (app_id = $0)
+         Filter: ((status)::text <> 'UP'::text)
+         Rows Removed by Filter: 7948
+ Planning Time: 0.119 ms
+ Execution Time: 0.611 ms
+(11 rows)
+
+-- Вариант 2: частичный индекс по неуспешным проверкам (создан в транзакции, откатывается)
+BEGIN
+CREATE INDEX
+ANALYZE
+                                    QUERY PLAN                                    
+----------------------------------------------------------------------------------
+ Limit (actual rows=10 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on apps (actual rows=1 loops=1)
+           Filter: ((name)::text = 'shop-api'::text)
+           Rows Removed by Filter: 2
+   ->  Index Scan using idx_hc_failures on health_checks (actual rows=10 loops=1)
+         Index Cond: (app_id = $0)
+ Planning Time: 0.151 ms
+ Execution Time: 0.035 ms
+(9 rows)
+
+ROLLBACK

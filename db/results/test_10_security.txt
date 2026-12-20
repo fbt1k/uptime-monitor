@@ -1,0 +1,80 @@
+Null display is "(null)".
+=== 10.1 Хэширование паролей (bcrypt) ===
+ username | bcrypt_prefix | hash_length 
+----------+---------------+-------------
+ admin    | $2a$10$       |          60
+ user     | $2a$10$       |          60
+(2 rows)
+
+ username | correct_password | wrong_password 
+----------+------------------+----------------
+ admin    | t                | f
+(1 row)
+
+
+=== 10.1 Шифрование чувствительного поля (pgcrypto) ===
+BEGIN
+SET
+SET
+ set_app_secret 
+----------------
+ (null)
+(1 row)
+
+RESET
+-- как значение хранится в таблице (шифртекст)
+   name   |                stored_value                 | bytes 
+----------+---------------------------------------------+-------
+ shop-api | c30d04070302a5d84aef6f648c236dd24b01a3ea... |    92
+(1 row)
+
+-- расшифровка функцией с ключом сеанса
+SET
+         decrypted          
+----------------------------
+ Bearer abc123-secret-token
+(1 row)
+
+RESET
+-- неверный ключ (ожидается ошибка)
+SET
+SET
+ERROR:  Wrong key or corrupt data
+ROLLBACK
+-- секрет не попадает в журнал аудита (INSERT нового приложения)
+BEGIN
+INSERT 0 1
+ secret_in_audit |   jsonb_object_keys    
+-----------------+------------------------
+ f               | check_interval_seconds
+ f               | created_at
+ f               | description
+(3 rows)
+
+ROLLBACK
+
+=== 10.2 SQL-инъекции: уязвимая и защищённая функции ===
+CREATE SCHEMA
+CREATE FUNCTION
+CREATE FUNCTION
+-- обычный ввод
+ id |   name   
+----+----------
+  1 | shop-api
+(1 row)
+
+-- вредоносный ввод: ' OR '1'='1  (небезопасная функция возвращает все приложения)
+ id |     name     
+----+--------------
+  2 | billing
+  3 | auth-service
+  1 | shop-api
+(3 rows)
+
+-- тот же ввод в защищённую функцию (приложений не найдено)
+ id | name 
+----+------
+(0 rows)
+
+NOTICE:  drop cascades to 2 other objects
+DROP SCHEMA

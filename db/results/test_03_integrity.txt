@@ -1,0 +1,75 @@
+Null display is "(null)".
+=== Внешние ключи и действия при удалении и обновлении родителя ===
+      child       |  parent   |           conname            | on_delete | on_update 
+------------------+-----------+------------------------------+-----------+-----------
+ downtime_periods | apps      | downtime_periods_app_id_fkey | CASCADE   | NO ACTION
+ health_checks    | apps      | health_checks_app_id_fkey    | CASCADE   | NO ACTION
+ users            | app_roles | fk_users_role                | RESTRICT  | CASCADE
+(3 rows)
+
+
+=== Тест 1: вставка дочерней записи без родителя (ожидается ошибка внешнего ключа) ===
+BEGIN
+psql:tests/test_03_integrity.sql:12: ERROR:  insert or update on table "health_checks" violates foreign key constraint "health_checks_app_id_fkey"
+ROLLBACK
+
+=== Тест 2: каскадное удаление приложения (ON DELETE CASCADE) ===
+BEGIN
+INSERT 0 1
+INSERT 0 2
+INSERT 0 1
+ checks_before | periods_before 
+---------------+----------------
+             2 |              1
+(1 row)
+
+DELETE 1
+ checks_after | periods_after 
+--------------+---------------
+            0 |             0
+(1 row)
+
+ROLLBACK
+
+=== Тест 3: удаление роли, назначенной пользователям (ON DELETE RESTRICT, ожидается ошибка) ===
+BEGIN
+psql:tests/test_03_integrity.sql:31: ERROR:  update or delete on table "app_roles" violates foreign key constraint "fk_users_role" on table "users"
+ROLLBACK
+
+=== Тест 4: переименование роли каскадно меняет users.role (ON UPDATE CASCADE) ===
+BEGIN
+UPDATE 1
+ username |     role      
+----------+---------------
+ admin    | ADMINISTRATOR
+ user     | USER
+(2 rows)
+
+ROLLBACK
+ username | role  
+----------+-------
+ admin    | ADMIN
+ user     | USER
+(2 rows)
+
+
+=== Тест 5: недопустимый статус проверки (CHECK, ожидается ошибка) ===
+BEGIN
+psql:tests/test_03_integrity.sql:45: ERROR:  new row for relation "health_checks" violates check constraint "health_checks_status_check"
+ROLLBACK
+
+=== Тест 6: окончание периода раньше начала (CHECK, ожидается ошибка) ===
+BEGIN
+psql:tests/test_03_integrity.sql:52: ERROR:  new row for relation "downtime_periods" violates check constraint "chk_dp_order"
+ROLLBACK
+
+=== Тест 7: второй открытый период для одного приложения (уникальный частичный индекс, ожидается ошибка) ===
+BEGIN
+INSERT 0 1
+psql:tests/test_03_integrity.sql:59: ERROR:  duplicate key value violates unique constraint "uq_downtime_open"
+ROLLBACK
+
+=== Тест 8: отрицательное время ответа (CHECK, ожидается ошибка) ===
+BEGIN
+psql:tests/test_03_integrity.sql:65: ERROR:  new row for relation "health_checks" violates check constraint "chk_hc_resp_time"
+ROLLBACK

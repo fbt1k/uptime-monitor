@@ -1,0 +1,46 @@
+Null display is "(null)".
+=== Проверки ввода в форме администратора (подключение под base_admin) ===
+-- 1. корректное добавление приложения
+BEGIN
+ id |  name   | enabled | check_interval_seconds 
+----+---------+---------+------------------------
+  9 | crm-web | t       |                     60
+(1 row)
+
+INSERT 0 1
+ROLLBACK
+-- 2. пустое имя (NOT NULL)
+BEGIN
+psql:tests/test_01_base_admin.sql:9: ERROR:  null value in column "name" of relation "apps" violates not-null constraint
+ROLLBACK
+-- 3. адрес без http:// (CHECK chk_apps_url)
+BEGIN
+psql:tests/test_01_base_admin.sql:11: ERROR:  new row for relation "apps" violates check constraint "chk_apps_url"
+ROLLBACK
+-- 4. интервал меньше 10 секунд (CHECK chk_apps_interval)
+BEGIN
+psql:tests/test_01_base_admin.sql:13: ERROR:  new row for relation "apps" violates check constraint "chk_apps_interval"
+ROLLBACK
+-- 5. повторное имя (UNIQUE)
+BEGIN
+psql:tests/test_01_base_admin.sql:15: ERROR:  duplicate key value violates unique constraint "apps_name_key"
+ROLLBACK
+-- 6. слишком длинное имя (VARCHAR(100))
+BEGIN
+psql:tests/test_01_base_admin.sql:17: ERROR:  value too long for type character varying(100)
+ROLLBACK
+-- 7. редактирование и удаление (каскад) разрешены, аудит ведётся триггером
+BEGIN
+UPDATE 1
+DELETE 1
+   name   
+----------
+ shop-api
+ billing
+(2 rows)
+
+ROLLBACK
+-- 8. запись в таблицу проверок запрещена
+BEGIN
+psql:tests/test_01_base_admin.sql:25: ERROR:  permission denied for table health_checks
+ROLLBACK
